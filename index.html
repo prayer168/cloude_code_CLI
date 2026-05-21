@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code × 數位互動教材開發指南</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #0f1526;
+    --bg3: #141b30;
+    --card: #1a2240;
+    --card2: #1e2847;
+    --border: #2a3560;
+    --accent1: #4f8ef7;
+    --accent2: #38d9a9;
+    --accent3: #f0a500;
+    --accent4: #e05a7a;
+    --accent5: #a78bfa;
+    --text: #e8edf8;
+    --text2: #a0adc4;
+    --text3: #6b7a9e;
+    --code-bg: #0d1117;
+    --code-text: #79c0ff;
+    --code-comment: #6a737d;
+    --code-green: #56d364;
+    --code-yellow: #e3b341;
+    --code-orange: #ffa657;
+    --glow1: rgba(79,142,247,0.15);
+    --glow2: rgba(56,217,169,0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans TC', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid bg ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(79,142,247,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79,142,247,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+  }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(10,14,26,0.88);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex; align-items: center; gap: 0;
+  }
+  .nav-logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700; font-size: 1rem;
+    color: var(--accent1);
+    margin-right: auto;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-logo span { color: var(--accent2); }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-links a {
+    color: var(--text2); text-decoration: none;
+    font-size: 0.8rem; padding: 6px 12px; border-radius: 6px;
+    transition: all .2s;
+  }
+  .nav-links a:hover { color: var(--text); background: var(--card); }
+
+  /* ── LAYOUT ── */
+  .wrap { position: relative; z-index: 1; }
+  .container { max-width: 900px; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 120px 0 80px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-glow {
+    position: absolute;
+    top: 20%; left: 50%; transform: translate(-50%,-50%);
+    width: 600px; height: 400px;
+    background: radial-gradient(ellipse, rgba(79,142,247,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 6px 16px; border-radius: 99px;
+    font-size: 0.78rem; color: var(--accent2); margin-bottom: 2rem;
+    font-family: 'JetBrains Mono', monospace;
+    animation: fadeDown .6s ease both;
+  }
+  .hero-badge::before { content: '●'; font-size: 8px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-12px)} to{opacity:1;transform:none} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+
+  .hero h1 {
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 900; line-height: 1.15;
+    letter-spacing: -0.02em;
+    animation: fadeUp .7s .1s ease both;
+  }
+  .hero h1 em {
+    font-style: normal;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-sub {
+    margin-top: 1.2rem;
+    font-size: 1.05rem; color: var(--text2);
+    animation: fadeUp .7s .2s ease both;
+  }
+  .hero-tags {
+    margin-top: 1.8rem; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    animation: fadeUp .7s .3s ease both;
+  }
+  .tag {
+    font-size: 0.76rem; padding: 4px 12px; border-radius: 99px;
+    border: 1px solid; font-family: 'JetBrains Mono', monospace;
+  }
+  .tag-blue { border-color: var(--accent1); color: var(--accent1); background: rgba(79,142,247,0.08); }
+  .tag-green { border-color: var(--accent2); color: var(--accent2); background: rgba(56,217,169,0.08); }
+  .tag-orange { border-color: var(--accent3); color: var(--accent3); background: rgba(240,165,0,0.08); }
+  .tag-purple { border-color: var(--accent5); color: var(--accent5); background: rgba(167,139,250,0.08); }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow-section { padding: 60px 0; }
+  .section-title {
+    font-size: 1.6rem; font-weight: 800; margin-bottom: 0.4rem;
+  }
+  .section-sub { color: var(--text2); margin-bottom: 2rem; font-size: 0.9rem; }
+
+  .flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem;
+    overflow: hidden;
+  }
+  .flow-step {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    flex: 1; min-width: 100px; padding: 12px 8px;
+    cursor: pointer; transition: all .2s; border-radius: 10px;
+  }
+  .flow-step:hover { background: var(--card2); }
+  .flow-step.active { background: rgba(79,142,247,0.12); }
+  .flow-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .flow-label { font-size: 0.72rem; text-align: center; color: var(--text2); line-height: 1.3; }
+  .flow-arrow {
+    color: var(--border); font-size: 1.1rem; flex-shrink: 0;
+    padding: 0 4px;
+  }
+  .flow-detail {
+    margin-top: 1rem; padding: 1.2rem 1.4rem;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; font-size: 0.88rem; color: var(--text2);
+    display: none; animation: fadeUp .3s ease;
+  }
+  .flow-detail.show { display: block; }
+  .flow-detail h4 { color: var(--text); font-size: 0.95rem; margin-bottom: .5rem; }
+
+  /* ── STEP CARDS ── */
+  .steps { display: flex; flex-direction: column; gap: 1.5rem; padding: 40px 0; }
+  .step-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    transition: border-color .3s;
+  }
+  .step-card:hover { border-color: var(--accent1); }
+
+  .step-header {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1.2rem 1.5rem; cursor: pointer;
+    user-select: none;
+  }
+  .step-num {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1rem;
+    font-family: 'Space Grotesk', sans-serif;
+    flex-shrink: 0;
+  }
+  .step-title { font-size: 1rem; font-weight: 700; }
+  .step-desc { font-size: 0.8rem; color: var(--text2); margin-top: 2px; }
+  .step-toggle {
+    margin-left: auto; font-size: 1rem; color: var(--text3);
+    transition: transform .3s;
+  }
+  .step-card.open .step-toggle { transform: rotate(180deg); }
+
+  .step-body {
+    padding: 0 1.5rem;
+    max-height: 0; overflow: hidden;
+    transition: max-height .4s ease, padding .3s;
+  }
+  .step-card.open .step-body {
+    max-height: 2000px;
+    padding-bottom: 1.5rem;
+  }
+
+  .step-body p { color: var(--text2); margin-bottom: 1rem; font-size: 0.88rem; }
+
+  /* ── CODE BLOCKS ── */
+  .code-wrap {
+    background: var(--code-bg); border: 1px solid #30363d;
+    border-radius: 10px; overflow: hidden; margin: .8rem 0;
+  }
+  .code-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px;
+    background: #161b22; border-bottom: 1px solid #30363d;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem; color: #6e7681;
+  }
+  .code-dots { display: flex; gap: 6px; }
+  .code-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+  }
+  .dot-r { background: #ff5f56; }
+  .dot-y { background: #ffbd2e; }
+  .dot-g { background: #27c93f; }
+  .copy-btn {
+    background: none; border: 1px solid #30363d; color: #8b949e;
+    padding: 3px 10px; border-radius: 5px; cursor: pointer;
+    font-size: 0.7rem; font-family: 'JetBrains Mono', monospace;
+    transition: all .2s;
+  }
+  .copy-btn:hover { border-color: var(--accent1); color: var(--accent1); }
+  .copy-btn.copied { border-color: var(--accent2); color: var(--accent2); }
+  pre {
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.82rem;
+    font-family: 'JetBrains Mono', monospace; line-height: 1.6;
+  }
+  .c-default { color: var(--code-text); }
+  .c-comment { color: var(--code-comment); }
+  .c-green { color: var(--code-green); }
+  .c-yellow { color: var(--code-yellow); }
+  .c-orange { color: var(--code-orange); }
+  .c-purple { color: #c9d1d9; }
+
+  /* ── INFO BOXES ── */
+  .info-box {
+    border-radius: 10px; padding: 1rem 1.2rem;
+    margin: .8rem 0; font-size: 0.85rem;
+    border-left: 3px solid;
+  }
+  .info-blue { background: rgba(79,142,247,0.08); border-color: var(--accent1); }
+  .info-green { background: rgba(56,217,169,0.08); border-color: var(--accent2); }
+  .info-orange { background: rgba(240,165,0,0.08); border-color: var(--accent3); }
+  .info-purple { background: rgba(167,139,250,0.08); border-color: var(--accent5); }
+  .info-box strong { display: block; margin-bottom: .4rem; font-size: 0.88rem; }
+  .info-box p, .info-box li { color: var(--text2); margin-bottom: .2rem; }
+  .info-box ul { list-style: none; padding: 0; }
+  .info-box ul li::before { content: '› '; color: var(--accent1); font-weight: 700; }
+
+  /* ── TABLE ── */
+  .table-wrap { overflow-x: auto; margin: .8rem 0; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th {
+    background: var(--card2); color: var(--accent1);
+    font-family: 'Space Grotesk', sans-serif;
+    padding: 10px 14px; text-align: left; font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  td { padding: 9px 14px; border-top: 1px solid var(--border); color: var(--text2); vertical-align: top; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* ── PROMPT BUILDER ── */
+  .prompt-builder {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.5rem; margin: 1rem 0;
+  }
+  .prompt-builder h4 {
+    color: var(--accent2); font-size: 0.88rem; margin-bottom: 1rem;
+    font-family: 'Space Grotesk', sans-serif;
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  .pb-row { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .pb-group { flex: 1; min-width: 180px; }
+  .pb-group label { display: block; font-size: 0.75rem; color: var(--text3); margin-bottom: 4px; }
+  .pb-group input, .pb-group select {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 10px; border-radius: 8px;
+    font-size: 0.84rem; font-family: 'Noto Sans TC', sans-serif;
+    transition: border-color .2s; outline: none;
+  }
+  .pb-group input:focus, .pb-group select:focus { border-color: var(--accent1); }
+  .pb-group select option { background: var(--bg3); }
+  .pb-checkboxes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+  .pb-check {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--bg3); border: 1px solid var(--border);
+    padding: 5px 12px; border-radius: 99px; cursor: pointer;
+    font-size: 0.78rem; color: var(--text2); transition: all .2s;
+  }
+  .pb-check input { display: none; }
+  .pb-check:has(input:checked) {
+    border-color: var(--accent1); color: var(--accent1);
+    background: rgba(79,142,247,0.1);
+  }
+  .pb-output {
+    background: var(--code-bg); border: 1px solid #30363d;
+    border-radius: 8px; padding: 1rem; font-size: 0.82rem;
+    color: #e6edf3; font-family: 'JetBrains Mono', monospace;
+    line-height: 1.7; white-space: pre-wrap; min-height: 80px;
+  }
+  .pb-footer { display: flex; justify-content: flex-end; margin-top: .6rem; }
+  .btn {
+    padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer;
+    font-size: 0.82rem; font-weight: 600; transition: all .2s;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+  .btn-primary {
+    background: var(--accent1); color: #fff;
+  }
+  .btn-primary:hover { background: #6a9ff9; transform: translateY(-1px); }
+
+  /* ── CHECKLIST ── */
+  .checklist { list-style: none; padding: 0; margin: .8rem 0; }
+  .checklist li {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.87rem;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .cl-check {
+    width: 22px; height: 22px; border-radius: 6px;
+    border: 2px solid var(--border); flex-shrink: 0;
+    cursor: pointer; transition: all .2s;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; margin-top: 1px;
+  }
+  .cl-check.done { background: var(--accent2); border-color: var(--accent2); color: #0a0e1a; }
+  .checklist li span { color: var(--text2); flex: 1; }
+  .checklist li.done span { text-decoration: line-through; color: var(--text3); }
+
+  /* ── QUICK REF ── */
+  .cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .8rem; margin: .8rem 0; }
+  .cmd-card {
+    background: var(--code-bg); border: 1px solid #30363d;
+    border-radius: 10px; padding: .9rem 1rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+  }
+  .cmd-card .cmd { color: var(--code-yellow); }
+  .cmd-card .desc { color: var(--code-comment); margin-top: 3px; font-size: 0.72rem; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border); margin-top: 80px;
+    padding: 2rem 0; text-align: center;
+    color: var(--text3); font-size: 0.8rem;
+  }
+  footer a { color: var(--accent1); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    nav { padding: 0 1rem; }
+    .nav-links { display: none; }
+    .flow { flex-direction: column; gap: 4px; }
+    .flow-arrow { transform: rotate(90deg); }
+    .pb-row { flex-direction: column; }
+    .hero { padding: 90px 0 60px; }
+  }
+
+  /* ── ANIMATIONS ── */
+  .fade-in { opacity: 0; transform: translateY(16px); transition: opacity .5s, transform .5s; }
+  .fade-in.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Claude Code <span>×</span> 互動教材</div>
+  <div class="nav-links">
+    <a href="#flow">流程</a>
+    <a href="#steps">步驟</a>
+    <a href="#prompt">提示產生器</a>
+    <a href="#quickref">指令速查</a>
+  </div>
+</nav>
+
+<div class="wrap">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="container">
+    <div class="hero-badge">v2026 技術指南</div>
+    <h1>使用 <em>Claude Code</em><br>編寫數位互動教材</h1>
+    <p class="hero-sub">從安裝到部署的完整流程 · 適合教師與教育科技工作者</p>
+    <div class="hero-tags">
+      <span class="tag tag-blue">安裝設定</span>
+      <span class="tag tag-green">互動教材生成</span>
+      <span class="tag tag-orange">GitHub Pages 部署</span>
+      <span class="tag tag-purple">108 課綱相容</span>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section class="flow-section" id="flow">
+  <div class="container">
+    <h2 class="section-title fade-in">開發流程總覽</h2>
+    <p class="section-sub fade-in">點擊各步驟查看說明</p>
+    <div class="flow fade-in" id="flowDiagram">
+      <div class="flow-step active" data-step="0" onclick="selectFlow(0)">
+        <div class="flow-num" style="background:rgba(79,142,247,.2);color:var(--accent1)">1</div>
+        <div class="flow-label">安裝<br>Claude Code</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step" data-step="1" onclick="selectFlow(1)">
+        <div class="flow-num" style="background:rgba(56,217,169,.2);color:var(--accent2)">2</div>
+        <div class="flow-label">建立<br>專案環境</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step" data-step="2" onclick="selectFlow(2)">
+        <div class="flow-num" style="background:rgba(240,165,0,.2);color:var(--accent3)">3</div>
+        <div class="flow-label">設定<br>CLAUDE.md</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step" data-step="3" onclick="selectFlow(3)">
+        <div class="flow-num" style="background:rgba(224,90,122,.2);color:var(--accent4)">4</div>
+        <div class="flow-label">對話<br>生成教材</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step" data-step="4" onclick="selectFlow(4)">
+        <div class="flow-num" style="background:rgba(167,139,250,.2);color:var(--accent5)">5</div>
+        <div class="flow-label">迭代<br>優化</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step" data-step="5" onclick="selectFlow(5)">
+        <div class="flow-num" style="background:rgba(79,142,247,.2);color:var(--accent1)">6</div>
+        <div class="flow-label">Git<br>版控</div>
+      </div>
+      <div class="flow-arrow">›</div>
+      <div class="flow-step" data-step="6" onclick="selectFlow(6)">
+        <div class="flow-num" style="background:rgba(56,217,169,.2);color:var(--accent2)">7</div>
+        <div class="flow-label">GitHub<br>Pages 上線</div>
+      </div>
+    </div>
+    <div class="flow-detail show fade-in" id="flowDetail">
+      <h4>① 安裝 Claude Code</h4>
+      <p>使用官方原生安裝器，一行指令完成安裝。macOS/Linux 執行 <code style="color:var(--accent2);font-family:monospace">curl -fsSL https://claude.ai/install.sh | bash</code>，Windows 執行 PowerShell 安裝器。需要 Claude Pro（$20/月）以上帳號。</p>
+    </div>
+  </div>
+</section>
+
+<!-- STEPS -->
+<section id="steps">
+  <div class="container">
+    <h2 class="section-title fade-in">詳細步驟</h2>
+    <p class="section-sub fade-in">點擊展開各步驟的完整說明與指令</p>
+    <div class="steps">
+
+      <!-- Step 1 -->
+      <div class="step-card fade-in" id="card1">
+        <div class="step-header" onclick="toggleStep('card1')">
+          <div class="step-num" style="background:rgba(79,142,247,.15);color:var(--accent1)">1</div>
+          <div>
+            <div class="step-title">下載與安裝 Claude Code</div>
+            <div class="step-desc">原生安裝器 · 備用 npm · 帳號認證</div>
+          </div>
+          <div class="step-toggle">▼</div>
+        </div>
+        <div class="step-body">
+          <div class="info-box info-orange">
+            <strong>⚠️ 系統需求</strong>
+            <ul>
+              <li>作業系統：macOS 13+ / Windows 10(1809)+ / Ubuntu 20.04+</li>
+              <li>帳號：Claude Pro($20/月) 以上，或 Anthropic Console API 帳號</li>
+              <li>免費版不支援 Claude Code</li>
+            </ul>
+          </div>
+          <p>推薦使用官方原生安裝器，無需預先安裝 Node.js，並支援自動背景更新：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-comment"># macOS / Linux — 官方原生安裝器</span>
+<span class="c-green">curl</span> <span class="c-default">-fsSL https://claude.ai/install.sh | bash</span>
+
+<span class="c-comment"># Windows PowerShell</span>
+<span class="c-default">irm https://claude.ai/install.ps1 | iex</span>
+
+<span class="c-comment"># 驗證安裝</span>
+<span class="c-yellow">claude</span> <span class="c-default">--version</span>
+<span class="c-yellow">claude</span> <span class="c-default">doctor</span>   <span class="c-comment"># 健康檢查，全部綠燈 ✓ 即完成</span></pre>
+          </div>
+          <p>備用方式（npm，需要 Node.js 18+）：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-comment"># 勿使用 sudo npm install（會造成權限問題）</span>
+<span class="c-green">npm</span> <span class="c-default">install -g @anthropic-ai/claude-code</span></pre>
+          </div>
+          <div class="info-box info-blue">
+            <strong>🔑 首次啟動認證</strong>
+            <p>執行 <code style="color:var(--accent2);font-family:monospace">claude</code> 後，瀏覽器會自動開啟 OAuth 登入頁 → 登入帳號 → 授權 → 回到終端機即完成。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-card fade-in" id="card2">
+        <div class="step-header" onclick="toggleStep('card2')">
+          <div class="step-num" style="background:rgba(56,217,169,.15);color:var(--accent2)">2</div>
+          <div>
+            <div class="step-title">建立專案環境</div>
+            <div class="step-desc">目錄結構 · Git 初始化 · .gitignore</div>
+          </div>
+          <div class="step-toggle">▼</div>
+        </div>
+        <div class="step-body">
+          <p>在開始開發之前，建立清晰的目錄結構，讓多個教材單元容易管理：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-comment"># 建立專案根目錄</span>
+<span class="c-green">mkdir</span> <span class="c-default">elementary-science-materials</span>
+<span class="c-green">cd</span> <span class="c-default">elementary-science-materials</span>
+
+<span class="c-comment"># 建立子目錄</span>
+<span class="c-green">mkdir</span> <span class="c-default">-p units/photosynthesis units/solar-system</span>
+<span class="c-green">mkdir</span> <span class="c-default">-p assets/images assets/sounds docs</span>
+
+<span class="c-comment"># 初始化 Git（首次使用需設定帳號）</span>
+<span class="c-green">git</span> <span class="c-default">init</span>
+<span class="c-green">git</span> <span class="c-default">config --global user.name  '你的名字'</span>
+<span class="c-green">git</span> <span class="c-default">config --global user.email 'your@email.com'</span></pre>
+          </div>
+          <p>建議的目錄結構：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>目錄結構</span>
+            </div>
+            <pre><span style="color:#79c0ff">elementary-science-materials/</span>
+<span class="c-default">├── </span><span class="c-green">CLAUDE.md</span>          <span class="c-comment">← Claude Code 專案記憶</span>
+<span class="c-default">├── README.md</span>
+<span class="c-default">├── .gitignore</span>
+<span style="color:#79c0ff">├── units/</span>
+<span class="c-default">│   ├── photosynthesis/index.html</span>
+<span class="c-default">│   └── solar-system/index.html</span>
+<span style="color:#79c0ff">├── assets/</span>
+<span class="c-default">│   ├── images/</span>
+<span class="c-default">│   └── sounds/</span>
+<span class="c-default">└── docs/</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-card fade-in" id="card3">
+        <div class="step-header" onclick="toggleStep('card3')">
+          <div class="step-num" style="background:rgba(240,165,0,.15);color:var(--accent3)">3</div>
+          <div>
+            <div class="step-title">設定 CLAUDE.md 專案記憶</div>
+            <div class="step-desc">最關鍵步驟 · 讓 Claude 了解你的專案</div>
+          </div>
+          <div class="step-toggle">▼</div>
+        </div>
+        <div class="step-body">
+          <div class="info-box info-green">
+            <strong>💡 什麼是 CLAUDE.md？</strong>
+            <p>CLAUDE.md 是放在專案根目錄的「記憶檔案」。每次啟動 Claude Code 時會自動讀取，讓它了解你的專案背景、技術規範與偏好，不需要每次重新說明。</p>
+          </div>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>CLAUDE.md 範本</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-comment"># 國小自然科互動教材專案</span>
+
+<span class="c-yellow">## 專案說明</span>
+<span class="c-default">本專案為國小 3-6 年級自然科學互動教材，基於 108 課綱設計。</span>
+
+<span class="c-yellow">## 技術規範</span>
+<span class="c-default">- 使用純 HTML5 + CSS3 + Vanilla JavaScript</span>
+<span class="c-default">- 不引入外部框架或 CDN 依賴</span>
+<span class="c-default">- 輸出為單一 .html 檔案（自給自足）</span>
+<span class="c-default">- 支援觸控操作（按鈕至少 44px）</span>
+
+<span class="c-yellow">## 語言規範</span>
+<span class="c-default">- 所有介面文字使用繁體中文</span>
+<span class="c-default">- 程式碼註解使用中文</span>
+<span class="c-default">- 適合 8-12 歲學生，文字淺顯易懂</span></pre>
+          </div>
+          <p>也可以請 Claude Code 幫你自動建立 CLAUDE.md：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>Claude Code 對話</span>
+            </div>
+            <pre><span class="c-green">&gt;</span> <span class="c-default">請幫我建立 CLAUDE.md，說明：</span>
+<span class="c-default">    1. 國小自然科互動教材</span>
+<span class="c-default">    2. 純 HTML/CSS/JS，單一 HTML 檔案</span>
+<span class="c-default">    3. 繁體中文，適合 8-12 歲學生</span></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step-card fade-in" id="card4">
+        <div class="step-header" onclick="toggleStep('card4')">
+          <div class="step-num" style="background:rgba(224,90,122,.15);color:var(--accent4)">4</div>
+          <div>
+            <div class="step-title">對話生成互動教材</div>
+            <div class="step-desc">啟動 Claude Code · 描述需求 · 查看提示技巧</div>
+          </div>
+          <div class="step-toggle">▼</div>
+        </div>
+        <div class="step-body">
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-comment"># 進入單元目錄後啟動</span>
+<span class="c-green">cd</span> <span class="c-default">units/photosynthesis</span>
+<span class="c-yellow">claude</span></pre>
+          </div>
+          <p>提示技巧：</p>
+          <div class="table-wrap">
+            <table>
+              <tr><th>技巧</th><th>範例提示語</th></tr>
+              <tr><td>明確年齡</td><td>「文字要簡單，避免艱深用詞，適合 9-10 歲」</td></tr>
+              <tr><td>指定風格</td><td>「溫暖的黃綠色系，卡通風格圖示，圓角設計」</td></tr>
+              <tr><td>觸控友善</td><td>「按鈕至少 44px，方便平板觸控操作」</td></tr>
+              <tr><td>差異化回饋</td><td>「答對播綠色慶祝動畫，答錯顯示提示而非直接給答案」</td></tr>
+              <tr><td>自我完備</td><td>「所有圖示用 SVG 嵌入，不依賴外部圖片」</td></tr>
+              <tr><td>RWD 相容</td><td>「確保在 375px 手機和 768px 平板上正常顯示」</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step-card fade-in" id="card5">
+        <div class="step-header" onclick="toggleStep('card5')">
+          <div class="step-num" style="background:rgba(167,139,250,.15);color:var(--accent5)">5</div>
+          <div>
+            <div class="step-title">迭代優化</div>
+            <div class="step-desc">本地預覽 · 持續對話修改</div>
+          </div>
+          <div class="step-toggle">▼</div>
+        </div>
+        <div class="step-body">
+          <p>本地端啟動預覽伺服器：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-comment"># Python 本地伺服器（系統已內建）</span>
+<span class="c-green">python3</span> <span class="c-default">-m http.server 8080</span>
+<span class="c-comment"># 瀏覽器開啟 http://localhost:8080</span></pre>
+          </div>
+          <p>常見迭代對話範例：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>Claude Code 對話</span>
+            </div>
+            <pre><span class="c-green">&gt;</span> <span class="c-default">動畫速度太快，請調慢到原來的一半</span>
+<span class="c-green">&gt;</span> <span class="c-default">測驗的解說太短，每題加入 2-3 句詳細說明</span>
+<span class="c-green">&gt;</span> <span class="c-default">加入「回到教材列表」按鈕，連結 ../index.html</span>
+<span class="c-green">&gt;</span> <span class="c-default">確認 CSS 動畫加入 -webkit- 前綴，相容 Safari</span></pre>
+          </div>
+          <div class="info-box info-blue">
+            <strong>💡 斜線指令小技巧</strong>
+            <ul>
+              <li>/clear — 開始新任務時清除對話記錄</li>
+              <li>/compact — 長時間工作後釋放 Context 空間</li>
+              <li>@filename — 引用特定檔案內容</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 6+7 -->
+      <div class="step-card fade-in" id="card6">
+        <div class="step-header" onclick="toggleStep('card6')">
+          <div class="step-num" style="background:rgba(79,142,247,.15);color:var(--accent1)">6–7</div>
+          <div>
+            <div class="step-title">Git 版控 + GitHub Pages 部署</div>
+            <div class="step-desc">SSH 金鑰設定 · 推送到 GitHub · 啟用 Pages</div>
+          </div>
+          <div class="step-toggle">▼</div>
+        </div>
+        <div class="step-body">
+          <p>首次設定 SSH 金鑰（一次性）：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash — SSH 設定</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-comment"># 1. 生成 SSH 金鑰</span>
+<span class="c-green">ssh-keygen</span> <span class="c-default">-t ed25519 -C 'your@email.com'</span>
+
+<span class="c-comment"># 2. 複製公鑰</span>
+<span class="c-green">cat</span> <span class="c-default">~/.ssh/id_ed25519.pub</span>
+
+<span class="c-comment"># 3. 至 GitHub → Settings → SSH Keys → New SSH Key 貼上</span>
+
+<span class="c-comment"># 4. 測試連線</span>
+<span class="c-green">ssh</span> <span class="c-default">-T git@github.com</span></pre>
+          </div>
+          <p>推送程式碼並啟用 GitHub Pages：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash — 首次推送</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-green">git</span> <span class="c-default">add .</span>
+<span class="c-green">git</span> <span class="c-default">commit -m '初始版本：加入光合作用互動教材'</span>
+<span class="c-green">git</span> <span class="c-default">branch -M main</span>
+<span class="c-green">git</span> <span class="c-default">remote add origin git@github.com:USERNAME/REPO.git</span>
+<span class="c-green">git</span> <span class="c-default">push -u origin main</span></pre>
+          </div>
+          <div class="info-box info-green">
+            <strong>🌐 GitHub Pages 啟用步驟</strong>
+            <ul>
+              <li>倉庫 → Settings → Pages</li>
+              <li>Source：Deploy from a branch</li>
+              <li>Branch：main，目錄：/ (root) → Save</li>
+              <li>等待 1-3 分鐘後上線</li>
+              <li>網址格式：https://USERNAME.github.io/REPO-NAME/</li>
+            </ul>
+          </div>
+          <p>日後更新教材只需三行：</p>
+          <div class="code-wrap">
+            <div class="code-header">
+              <div class="code-dots"><span class="code-dot dot-r"></span><span class="code-dot dot-y"></span><span class="code-dot dot-g"></span></div>
+              <span>bash — 日後更新</span>
+              <button class="copy-btn" onclick="copyCode(this)">複製</button>
+            </div>
+            <pre><span class="c-green">git</span> <span class="c-default">add .</span>
+<span class="c-green">git</span> <span class="c-default">commit -m '更新：修改測驗題目'</span>
+<span class="c-green">git</span> <span class="c-default">push</span></pre>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /steps -->
+  </div>
+</section>
+
+<!-- PROMPT BUILDER -->
+<section style="padding:40px 0;" id="prompt">
+  <div class="container">
+    <h2 class="section-title fade-in">互動教材提示語產生器</h2>
+    <p class="section-sub fade-in">填入資訊後，自動產生可直接貼入 Claude Code 的提示語</p>
+    <div class="prompt-builder fade-in">
+      <h4>⚙ 教材設定</h4>
+      <div class="pb-row">
+        <div class="pb-group">
+          <label>單元主題</label>
+          <input type="text" id="pbTopic" placeholder="例：植物的光合作用" oninput="buildPrompt()">
+        </div>
+        <div class="pb-group">
+          <label>適用年級</label>
+          <select id="pbGrade" onchange="buildPrompt()">
+            <option value="一、二">一、二年級（6-8 歲）</option>
+            <option value="三、四" selected>三、四年級（8-10 歲）</option>
+            <option value="五、六">五、六年級（10-12 歲）</option>
+          </select>
+        </div>
+        <div class="pb-group">
+          <label>測驗題數</label>
+          <select id="pbQuiz" onchange="buildPrompt()">
+            <option value="3">3 題</option>
+            <option value="5" selected>5 題</option>
+            <option value="8">8 題</option>
+            <option value="10">10 題</option>
+          </select>
+        </div>
+      </div>
+      <div class="pb-row">
+        <div class="pb-group">
+          <label>色彩風格</label>
+          <select id="pbColor" onchange="buildPrompt()">
+            <option value="溫暖的黃綠色系，卡通風格">溫暖黃綠（自然科學）</option>
+            <option value="天藍色系，清爽風格">清爽天藍（地球科學）</option>
+            <option value="橘紅色系，活潑風格">活潑橘紅（物理）</option>
+            <option value="紫藍色系，宇宙風格">神秘紫藍（天文）</option>
+          </select>
+        </div>
+        <div class="pb-group">
+          <label>主要互動方式</label>
+          <select id="pbInteraction" onchange="buildPrompt()">
+            <option value="點擊探索：點擊圖示不同部位顯示說明">點擊探索</option>
+            <option value="拖曳配對：將名稱拖曳到對應位置">拖曳配對</option>
+            <option value="動畫展示：自動播放過程動畫並可暫停控制">動畫展示</option>
+            <option value="填充模擬：控制變因觀察結果變化">模擬實驗</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:1rem">
+        <label style="display:block;font-size:.75rem;color:var(--text3);margin-bottom:6px">額外功能選項</label>
+        <div class="pb-checkboxes">
+          <label class="pb-check"><input type="checkbox" id="cbProgress" onchange="buildPrompt()">進度追蹤</label>
+          <label class="pb-check"><input type="checkbox" id="cbSound" onchange="buildPrompt()">音效回饋</label>
+          <label class="pb-check"><input type="checkbox" id="cbRwd" checked onchange="buildPrompt()">RWD 響應式</label>
+          <label class="pb-check"><input type="checkbox" id="cbSafari" onchange="buildPrompt()">Safari 相容</label>
+          <label class="pb-check"><input type="checkbox" id="cbTouch" checked onchange="buildPrompt()">觸控友善</label>
+          <label class="pb-check"><input type="checkbox" id="cbSvg" checked onchange="buildPrompt()">SVG 嵌入圖示</label>
+        </div>
+      </div>
+      <div class="pb-output" id="pbOutput">請在上方填入教材資訊，提示語會自動出現在這裡…</div>
+      <div class="pb-footer">
+        <button class="btn btn-primary" onclick="copyPrompt()">複製提示語</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CHECKLIST -->
+<section style="padding:40px 0;">
+  <div class="container">
+    <h2 class="section-title fade-in">部署前確認清單</h2>
+    <p class="section-sub fade-in">點擊項目可勾選完成狀態</p>
+    <div class="step-card fade-in" style="padding:1.2rem 1.5rem">
+      <ul class="checklist" id="checklist">
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check">✓</div>
+          <span>Claude Code 安裝成功（<code style="font-family:monospace;color:var(--accent2)">claude --version</code> 顯示版本號）</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>帳號認證完成（<code style="font-family:monospace;color:var(--accent2)">claude doctor</code> 全部綠燈）</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>專案目錄結構已建立</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>Git 已初始化（<code style="font-family:monospace;color:var(--accent2)">git status</code> 正常顯示）</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>CLAUDE.md 已建立並包含技術規範</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>教材在本地瀏覽器可正常顯示</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>教材在手機/平板上測試 RWD 正常</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>SSH 金鑰已設定（<code style="font-family:monospace;color:var(--accent2)">ssh -T git@github.com</code> 成功）</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>程式碼已 Push 到 GitHub</span>
+        </li>
+        <li onclick="toggleCheck(this)">
+          <div class="cl-check"></div>
+          <span>GitHub Pages 已啟用，可透過網址存取</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK REF -->
+<section style="padding:40px 0 80px;" id="quickref">
+  <div class="container">
+    <h2 class="section-title fade-in">指令速查</h2>
+    <p class="section-sub fade-in">常用指令一覽</p>
+    <div class="cmd-grid fade-in">
+      <div class="cmd-card">
+        <div class="cmd">claude</div>
+        <div class="desc">啟動 Claude Code（在專案目錄執行）</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">/help</div>
+        <div class="desc">顯示所有可用指令（共 60+ 個）</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">/clear</div>
+        <div class="desc">清除對話記錄，開始全新任務</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">/compact</div>
+        <div class="desc">壓縮對話，釋放 Context 空間</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">/model</div>
+        <div class="desc">切換使用的 Claude 模型</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">/fork</div>
+        <div class="desc">將對話分支為新的獨立 Session</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">@filename</div>
+        <div class="desc">引用特定檔案讓 Claude 讀取</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">claude doctor</div>
+        <div class="desc">健康檢查，診斷安裝與認證狀態</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">git add .</div>
+        <div class="desc">加入所有修改的檔案到版控</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">git commit -m '說明'</div>
+        <div class="desc">建立存檔點</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">git push</div>
+        <div class="desc">推送到 GitHub（自動觸發 Pages 更新）</div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd">Ctrl+D / /exit</div>
+        <div class="desc">結束 Claude Code Session</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /wrap -->
+
+<footer>
+  <div class="container">
+    <p>Claude Code 互動教材開發指南 · 2026 年版</p>
+    <p style="margin-top:.4rem">
+      <a href="https://docs.claude.com/en/docs/claude-code/overview" target="_blank">官方文件</a>
+      &nbsp;·&nbsp;
+      <a href="https://github.com/anthropics/claude-code" target="_blank">GitHub</a>
+      &nbsp;·&nbsp;
+      <a href="https://support.claude.com" target="_blank">支援中心</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+// ── Flow diagram ──────────────────────────────────────────────────────────────
+const flowDetails = [
+  {
+    title: '① 安裝 Claude Code',
+    body: '使用官方原生安裝器，一行指令完成安裝。macOS/Linux 執行 <code style="color:var(--accent2);font-family:monospace">curl -fsSL https://claude.ai/install.sh | bash</code>，Windows 執行 PowerShell 安裝器。需要 Claude Pro（$20/月）以上帳號。安裝後執行 <code style="color:var(--accent2);font-family:monospace">claude doctor</code> 確認一切正常。'
+  },
+  {
+    title: '② 建立專案環境',
+    body: '在本機建立清晰的目錄結構（units/、assets/、docs/），並執行 <code style="color:var(--accent2);font-family:monospace">git init</code> 初始化版本控制。建立 .gitignore 排除不需要追蹤的系統檔案。'
+  },
+  {
+    title: '③ 設定 CLAUDE.md',
+    body: 'CLAUDE.md 是 Claude Code 的「專案記憶」，每次啟動時自動讀取。在這裡說明你的教材定位、技術規範（純 HTML/CSS/JS）、語言規範（繁體中文）與目標族群（幾年級學生）。這是讓 AI 生成高品質教材最關鍵的步驟。'
+  },
+  {
+    title: '④ 對話生成教材',
+    body: '進入單元目錄後執行 <code style="color:var(--accent2);font-family:monospace">claude</code>，用自然語言描述教材需求。說明主題、年級、互動功能、視覺風格。Claude Code 會讀取 CLAUDE.md 並生成完整的 HTML 互動教材。'
+  },
+  {
+    title: '⑤ 迭代優化',
+    body: '在本地端（<code style="color:var(--accent2);font-family:monospace">python3 -m http.server 8080</code>）預覽教材，直接對 Claude Code 描述需要修改的部分。不需要改程式碼——只要用中文說「動畫太快」、「題目要更簡單」，Claude Code 就會自動修改。'
+  },
+  {
+    title: '⑥ Git 版本控制',
+    body: '執行 <code style="color:var(--accent2);font-family:monospace">git add .</code> 和 <code style="color:var(--accent2);font-family:monospace">git commit -m \'說明\'</code> 建立存檔點。良好的版控習慣讓你能隨時回到任何歷史版本，也是部署的必要前提。'
+  },
+  {
+    title: '⑦ GitHub Pages 上線',
+    body: '將程式碼 push 到 GitHub 後，在倉庫 Settings → Pages 中啟用 GitHub Pages，選擇 main branch。等待 1-3 分鐘後，學生就可以透過 <code style="color:var(--accent2);font-family:monospace">https://USERNAME.github.io/REPO/</code> 直接在瀏覽器使用你的互動教材。'
+  }
+];
+
+function selectFlow(idx) {
+  document.querySelectorAll('.flow-step').forEach((s, i) => {
+    s.classList.toggle('active', i === idx);
+  });
+  const d = document.getElementById('flowDetail');
+  const item = flowDetails[idx];
+  d.innerHTML = `<h4>${item.title}</h4><p style="color:var(--text2);font-size:.88rem">${item.body}</p>`;
+  d.classList.add('show');
+}
+
+// ── Accordion ─────────────────────────────────────────────────────────────────
+function toggleStep(id) {
+  const card = document.getElementById(id);
+  card.classList.toggle('open');
+}
+
+// ── Copy code ─────────────────────────────────────────────────────────────────
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrap').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '已複製 ✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '複製'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── Prompt builder ────────────────────────────────────────────────────────────
+function buildPrompt() {
+  const topic = document.getElementById('pbTopic').value.trim() || '[單元主題]';
+  const grade = document.getElementById('pbGrade').value;
+  const quiz = document.getElementById('pbQuiz').value;
+  const color = document.getElementById('pbColor').value;
+  const interaction = document.getElementById('pbInteraction').value;
+  const extras = [];
+  if (document.getElementById('cbProgress').checked) extras.push('進度追蹤顯示學習完成度');
+  if (document.getElementById('cbSound').checked) extras.push('答題時有音效回饋');
+  if (document.getElementById('cbRwd').checked) extras.push('RWD 響應式設計，支援手機（375px）與平板（768px）');
+  if (document.getElementById('cbSafari').checked) extras.push('CSS 動畫加入 -webkit- 前綴，相容 Safari');
+  if (document.getElementById('cbTouch').checked) extras.push('觸控友善，所有按鈕至少 44px');
+  if (document.getElementById('cbSvg').checked) extras.push('所有圖示使用 SVG 直接嵌入，不依賴外部圖片');
+
+  let prompt = `請幫我設計一個互動教材 HTML 檔案，主題是「${topic}」，
+適合國小${grade}年級學生使用。
+
+功能需求：
+1. 頁面頂部：動畫展示「${topic}」的核心概念
+2. 中間區域：${interaction}
+3. 下方：${quiz} 題互動測驗，選擇後立即顯示對錯與解說
+4. 全部繁體中文，使用${color}
+5. 輸出為單一 HTML 檔案，不需要外部資源`;
+
+  if (extras.length > 0) {
+    prompt += `\n\n額外需求：`;
+    extras.forEach((e, i) => { prompt += `\n${i + 6}. ${e}`; });
+  }
+
+  document.getElementById('pbOutput').textContent = prompt;
+}
+buildPrompt();
+
+function copyPrompt() {
+  const text = document.getElementById('pbOutput').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = '已複製 ✓';
+    setTimeout(() => { btn.textContent = '複製提示語'; }, 2000);
+  });
+}
+
+// ── Checklist ─────────────────────────────────────────────────────────────────
+function toggleCheck(li) {
+  const check = li.querySelector('.cl-check');
+  const isDone = check.classList.toggle('done');
+  li.classList.toggle('done', isDone);
+  check.textContent = isDone ? '✓' : '';
+}
+// Pre-check first item
+document.querySelector('.checklist li').classList.add('done');
+
+// ── Scroll reveal ─────────────────────────────────────────────────────────────
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
